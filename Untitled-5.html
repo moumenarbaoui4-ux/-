@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>سوق المركبات</title>
+<style>
+body { font-family: Arial, sans-serif; background: linear-gradient(to bottom, #d9faff, #ffffff); margin: 0; padding: 0; }
+header { background: #1abc9c; padding: 20px; color: white; text-align: center; font-size: 28px; font-weight: bold; }
+.container { padding: 20px; max-width: 1200px; margin: auto; }
+input, textarea, button, select { padding: 10px; margin: 5px; border-radius: 5px; border: 1px solid #ccc; }
+textarea { resize: vertical; width: 100%; min-height: 60px; }
+button { background: #16a085; color: white; border: none; cursor: pointer; transition: 0.3s; }
+button:hover { background: #149174; }
+.search-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+.search-bar input, .search-bar textarea, .search-bar select { flex: 1; min-width: 150px; }
+.car-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 15px; }
+.car-card { background: white; border: 1px solid #ddd; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); display: flex; flex-direction: column; align-items: center; padding: 10px; transition: transform 0.2s; cursor: pointer; }
+.car-card:hover { transform: translateY(-5px); }
+.car-card img { width: 100%; height: 150px; object-fit: cover; border-radius: 5px; margin-bottom: 10px; }
+.car-details { text-align: center; line-height: 1.5; font-size: 14px; color: #333; font-weight: bold; }
+input:focus, textarea:focus, select:focus { outline: none; border: 2px solid #1abc9c; }
+
+/* صفحة تفاصيل المركبة */
+#detailModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); justify-content: center; align-items: center; }
+.detail-content { background: white; padding: 20px; border-radius: 10px; max-width: 600px; width: 90%; position: relative; }
+.close-btn { position: absolute; top: 10px; right: 10px; background: #e74c3c; color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; }
+.close-btn:hover { background: #c0392b; }
+.detail-content img { width: 100%; height: 250px; object-fit: cover; border-radius: 5px; margin-bottom: 15px; }
+</style>
+</head>
+<body>
+
+<header>سوق المركبات</header>
+
+<div class="container">
+
+<h3>إضافة مركبة جديدة</h3>
+<div class="search-bar">
+    <input id="name" placeholder="اسم المركبة">
+    <input id="brand" placeholder="ماركة المركبة">
+    <input id="price" placeholder="السعر">
+    <input id="city" placeholder="المدينة">
+    <input id="phone" placeholder="رقم الهاتف">
+    <select id="category">
+        <option value="">اختر الصنف</option>
+        <option value="سيارة صغيرة">سيارة صغيرة</option>
+        <option value="SUV">SUV</option>
+        <option value="شاحنة">شاحنة</option>
+        <option value="حافلة">حافلة</option>
+        <option value="دراجة نارية">دراجة نارية</option>
+        <option value="آلات الحفر">آلات الحفر / معدات ثقيلة</option>
+    </select>
+    <textarea id="description" placeholder="اكتب وصف المركبة هنا..."></textarea>
+    <input type="file" id="image">
+    <button onclick="addCar()">نشر الإعلان</button>
+</div>
+
+<h3>البحث عن مركبة</h3>
+<input id="search" placeholder="ابحث بالاسم، الماركة، الصنف أو الوصف" onkeyup="renderCars()">
+
+<div class="car-grid" id="carList"></div>
+</div>
+
+<!-- نافذة تفاصيل المركبة -->
+<div id="detailModal">
+    <div class="detail-content">
+        <button class="close-btn" onclick="closeDetail()">X</button>
+        <img id="detailImg" src="">
+        <h2 id="detailName"></h2>
+        <p><strong>ماركة:</strong> <span id="detailBrand"></span></p>
+        <p><strong>السعر:</strong> <span id="detailPrice"></span></p>
+        <p><strong>المدينة:</strong> <span id="detailCity"></span></p>
+        <p><strong>الهاتف:</strong> <span id="detailPhone"></span></p>
+        <p><strong>الصنف:</strong> <span id="detailCategory"></span></p>
+        <p><strong>الوصف:</strong> <span id="detailDescription"></span></p>
+    </div>
+</div>
+
+<script>
+let cars = JSON.parse(localStorage.getItem('cars')) || [];
+
+function addCar() {
+    const name = document.getElementById('name').value;
+    const brand = document.getElementById('brand').value;
+    const price = document.getElementById('price').value;
+    const city = document.getElementById('city').value;
+    const phone = document.getElementById('phone').value;
+    const category = document.getElementById('category').value;
+    const description = document.getElementById('description').value;
+    const imageInput = document.getElementById('image');
+
+    if(name && brand && price && city && phone && category && description && imageInput.files[0]){
+        const reader = new FileReader();
+        reader.onload = function(e){
+            const imgData = e.target.result;
+            cars.push({name, brand, price, city, phone, category, description, imgData});
+            localStorage.setItem('cars', JSON.stringify(cars));
+            renderCars();
+            document.getElementById('name').value = '';
+            document.getElementById('brand').value = '';
+            document.getElementById('price').value = '';
+            document.getElementById('city').value = '';
+            document.getElementById('phone').value = '';
+            document.getElementById('category').value = '';
+            document.getElementById('description').value = '';
+            document.getElementById('image').value = '';
+        }
+        reader.readAsDataURL(imageInput.files[0]);
+    } else {
+        alert("اكمل جميع الحقول واختر صورة!");
+    }
+}
+
+function renderCars() {
+    const list = document.getElementById('carList');
+    const search = document.getElementById('search').value.toLowerCase();
+    list.innerHTML = '';
+    cars.filter(car => 
+        car.name.toLowerCase().includes(search) || 
+        car.brand.toLowerCase().includes(search) ||
+        car.description.toLowerCase().includes(search) ||
+        car.category.toLowerCase().includes(search)
+    ).forEach((car, index) => {
+        const div = document.createElement('div');
+        div.className = 'car-card';
+        div.innerHTML = `
+            <img src="${car.imgData}">
+            <div class="car-details">
+                <strong>${car.name}</strong><br>
+                ماركة: ${car.brand}<br>
+                السعر: ${car.price}<br>
+                المدينة: ${car.city}<br>
+                الصنف: ${car.category}<br>
+                الهاتف: ${car.phone}<br>
+                الوصف: ${car.description.substring(0, 40)}...
+            </div>`;
+        div.onclick = () => showDetail(index);
+        list.appendChild(div);
+    });
+}
+
+// نافذة التفاصيل
+function showDetail(index){
+    const car = cars[index];
+    document.getElementById('detailImg').src = car.imgData;
+    document.getElementById('detailName').innerText = car.name;
+    document.getElementById('detailBrand').innerText = car.brand;
+    document.getElementById('detailPrice').innerText = car.price;
+    document.getElementById('detailCity').innerText = car.city;
+    document.getElementById('detailPhone').innerText = car.phone;
+    document.getElementById('detailCategory').innerText = car.category;
+    document.getElementById('detailDescription').innerText = car.description;
+    document.getElementById('detailModal').style.display = 'flex';
+}
+
+function closeDetail(){
+    document.getElementById('detailModal').style.display = 'none';
+}
+
+renderCars();
+</script>
+
+</body>
+</html>
